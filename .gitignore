@@ -1,0 +1,27 @@
+# Secrets & local config
+.env
+.env.local
+
+# Runtime data & media (kept local, never pushed to GitHub)
+data/
+photos/
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node / Frontend
+node_modules/
+dist/
+.vite/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
