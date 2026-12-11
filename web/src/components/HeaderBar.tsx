@@ -1,26 +1,13 @@
 import { useEffect, useState } from "react";
-import {
-  Cloud,
-  CloudSnow,
-  CloudSun,
-  Droplets,
-  Moon,
-  Sun,
-} from "lucide-react";
+import { Droplets, Moon } from "lucide-react";
 import { DashboardConfig, WeatherData } from "../types";
+import { WeatherIcon } from "./WeatherIcon";
+import { formatTemp } from "../utils/temperature";
 
 interface HeaderBarProps {
   config: DashboardConfig;
   weather: WeatherData;
   onOpenWeather: () => void;
-}
-
-function MiniWeatherIcon({ condition }: { condition: string }) {
-  const lower = condition.toLowerCase();
-  if (lower.includes("snow")) return <CloudSnow className="h-5 w-5 text-sky-300" />;
-  if (lower.includes("partly")) return <CloudSun className="h-5 w-5 text-amber-300" />;
-  if (lower.includes("cloud")) return <Cloud className="h-5 w-5 text-slate-300" />;
-  return <Sun className="h-5 w-5 text-amber-300" />;
 }
 
 export function HeaderBar({
@@ -77,7 +64,7 @@ export function HeaderBar({
         </div>
         <div>
           <h1 className="text-lg font-semibold tracking-tight text-white sm:text-xl">
-            {config.family_name}
+            {config.screen_name}
           </h1>
         </div>
       </div>
@@ -90,9 +77,9 @@ export function HeaderBar({
         className="flex flex-wrap items-center gap-3 rounded-xl border border-white/5 bg-slate-950/50 px-3.5 py-2 text-left text-sm transition hover:border-sky-400/30 hover:bg-slate-950/80"
       >
         <div className="flex items-center gap-2">
-          <MiniWeatherIcon condition={weather.condition} />
+          <WeatherIcon condition={weather.condition} className="h-5 w-5" />
           <span className="text-lg font-bold tabular-nums text-white">
-            {weather.temp_f}°
+            {formatTemp(weather.temp_f, weather.temp_c, config.temp_unit)}
           </span>
           <span className="text-slate-300">{weather.condition}</span>
         </div>
@@ -101,8 +88,14 @@ export function HeaderBar({
 
         <div className="flex items-center gap-3 text-xs text-slate-300 sm:text-sm">
           <span className="tabular-nums">
-            H: <strong className="font-medium text-white">{weather.high_f}°</strong>{" "}
-            L: <strong className="font-medium text-white">{weather.low_f}°</strong>
+            H:{" "}
+            <strong className="font-medium text-white">
+              {formatTemp(weather.high_f, weather.high_c, config.temp_unit)}
+            </strong>{" "}
+            L:{" "}
+            <strong className="font-medium text-white">
+              {formatTemp(weather.low_f, weather.low_c, config.temp_unit)}
+            </strong>
           </span>
           <span className="flex items-center gap-1 text-sky-300 tabular-nums">
             <Droplets className="h-3.5 w-3.5" />

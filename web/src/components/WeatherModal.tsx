@@ -1,22 +1,18 @@
 import { useEffect } from "react";
-import { Cloud, CloudSnow, CloudSun, Droplets, MapPin, Sun, X } from "lucide-react";
+import { Droplets, MapPin, X } from "lucide-react";
 import { WeatherData } from "../types";
+import { WeatherIcon } from "./WeatherIcon";
+import { HourlyWeatherChart } from "./HourlyWeatherChart";
+import { formatHighLow, formatTemp } from "../utils/temperature";
 
 interface WeatherModalProps {
   weather: WeatherData;
+  tempUnit?: string;
   open: boolean;
   onClose: () => void;
 }
 
-function WeatherIcon({ condition, className }: { condition: string; className?: string }) {
-  const lower = condition.toLowerCase();
-  if (lower.includes("snow")) return <CloudSnow className={className} />;
-  if (lower.includes("partly")) return <CloudSun className={className} />;
-  if (lower.includes("cloud")) return <Cloud className={className} />;
-  return <Sun className={className} />;
-}
-
-export function WeatherModal({ weather, open, onClose }: WeatherModalProps) {
+export function WeatherModal({ weather, tempUnit, open, onClose }: WeatherModalProps) {
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -38,7 +34,7 @@ export function WeatherModal({ weather, open, onClose }: WeatherModalProps) {
         aria-modal="true"
         aria-label="Detailed Weather"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-white/15 bg-slate-900 p-6 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-white/15 bg-slate-900 p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-2 text-sm font-medium text-slate-300">
@@ -55,20 +51,26 @@ export function WeatherModal({ weather, open, onClose }: WeatherModalProps) {
           </button>
         </div>
 
-        <div className="mt-4 flex items-center justify-between">
+        <div className="mt-4 flex items-center justify-between gap-4">
           <div>
-            <div className="flex items-baseline gap-3">
-              <span className="text-5xl font-bold tabular-nums text-white">
-                {weather.temp_f}°
+            <div className="flex flex-wrap items-baseline gap-3">
+              <span className="text-4xl font-bold tabular-nums text-white sm:text-5xl">
+                {formatTemp(weather.temp_f, weather.temp_c, tempUnit)}
               </span>
               <span className="text-lg text-slate-200">{weather.condition}</span>
             </div>
-            <div className="mt-2 flex items-center gap-4 text-sm text-slate-300">
+            <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-slate-300">
               <span>
-                High: <strong className="text-white">{weather.high_f}°</strong>
+                High:{" "}
+                <strong className="text-white">
+                  {formatTemp(weather.high_f, weather.high_c, tempUnit)}
+                </strong>
               </span>
               <span>
-                Low: <strong className="text-white">{weather.low_f}°</strong>
+                Low:{" "}
+                <strong className="text-white">
+                  {formatTemp(weather.low_f, weather.low_c, tempUnit)}
+                </strong>
               </span>
               <span className="flex items-center gap-1 text-sky-300">
                 <Droplets className="h-4 w-4" />
@@ -76,12 +78,21 @@ export function WeatherModal({ weather, open, onClose }: WeatherModalProps) {
               </span>
             </div>
           </div>
-          <WeatherIcon condition={weather.condition} className="h-14 w-14 text-sky-300" />
+          <WeatherIcon condition={weather.condition} className="h-14 w-14 shrink-0" />
         </div>
 
-        <div className="mt-6 border-t border-white/10 pt-4">
+        {weather.hourly && weather.hourly.length > 0 && (
+          <div className="mt-6 border-t border-white/10 pt-4">
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Hour-by-Hour
+            </h3>
+            <HourlyWeatherChart hourly={weather.hourly} tempUnit={tempUnit} />
+          </div>
+        )}
+
+        <div className="mt-5 border-t border-white/10 pt-4">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Upcoming Forecast
+            3-Day Forecast
           </h3>
           <div className="grid grid-cols-3 gap-3">
             {weather.forecast.map((day) => (
@@ -90,13 +101,10 @@ export function WeatherModal({ weather, open, onClose }: WeatherModalProps) {
                 className="flex flex-col items-center rounded-xl border border-white/5 bg-slate-950/60 px-3 py-3 text-center"
               >
                 <span className="text-sm font-semibold text-slate-200">{day.day}</span>
-                <WeatherIcon
-                  condition={day.condition}
-                  className="my-2 h-7 w-7 text-sky-300"
-                />
+                <WeatherIcon condition={day.condition} className="my-2 h-7 w-7" />
                 <span className="text-xs text-slate-400">{day.condition}</span>
-                <span className="mt-1 text-sm font-medium tabular-nums text-white">
-                  {day.high_f}° / {day.low_f}°
+                <span className="mt-1 text-xs font-medium tabular-nums text-white sm:text-sm">
+                  {formatHighLow(day.high_f, day.low_f, day.high_c, day.low_c, tempUnit)}
                 </span>
               </div>
             ))}

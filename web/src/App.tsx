@@ -11,7 +11,9 @@ import { PlaceholderTile } from "./components/PlaceholderTile";
 import { WeatherModal } from "./components/WeatherModal";
 import { EventDetailModal } from "./components/EventDetailModal";
 import { DUMMY_DASHBOARD } from "./data/dummyData";
-import { DashboardData, TodayEvent } from "./types";
+import { DashboardData, TodayEvent, WeatherData } from "./types";
+
+const WEATHER_REFRESH_MS = 15 * 60 * 1000;
 
 export function App() {
   const [data, setData] = useState<DashboardData>(DUMMY_DASHBOARD);
@@ -31,6 +33,21 @@ export function App() {
       .catch(() => {
         // Fallback to local dummy data when running UI standalone
       });
+
+    const weatherTimer = setInterval(() => {
+      fetch("/api/weather")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((weather: WeatherData | null) => {
+          if (weather) {
+            setData((prev) => ({ ...prev, weather }));
+          }
+        })
+        .catch(() => {
+          // Keep existing weather state if refresh fails
+        });
+    }, WEATHER_REFRESH_MS);
+
+    return () => clearInterval(weatherTimer);
   }, []);
 
   return (
@@ -94,6 +111,7 @@ export function App() {
 
       <WeatherModal
         weather={data.weather}
+        tempUnit={data.config.temp_unit}
         open={weatherModalOpen}
         onClose={() => setWeatherModalOpen(false)}
       />

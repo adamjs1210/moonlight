@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from app.calendar_service import get_calendar_events
+from app.weather_service import get_weather
 
 PHOTOS_DIR = Path(os.getenv("PHOTOS_DIR", "/app/photos"))
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
@@ -29,45 +30,58 @@ app.add_middleware(
 )
 
 
+def _get_temp_unit() -> str:
+    unit = os.getenv("TEMP_UNIT", "f").strip().lower()
+    return unit if unit in {"f", "c", "both"} else "f"
+
+
 @app.get("/api/health")
 def health_check() -> dict[str, str]:
     """Return basic service health status."""
     return {"status": "ok", "service": "moonlight-api"}
 
 
-@app.get("/api/dashboard")
-def get_dashboard_data() -> dict:
-    """Return dashboard data using live ICS calendars when configured."""
-    family_name = os.getenv("FAMILY_NAME", "Schrems")
+@app.get("/api/weather")
+def get_weather_endpoint() -> dict:
+    """Return current weather, hourly forecast, and 3-day forecast."""
     weather_location = os.getenv("WEATHER_LOCATION", "Chicago, IL")
     timezone = os.getenv("TIMEZONE", "Europe/London")
     time_format = os.getenv("TIME_FORMAT", "12h")
+    return get_weather(
+        location=weather_location,
+        timezone_name=timezone,
+        time_format=time_format,
+    )
+
+
+@app.get("/api/dashboard")
+def get_dashboard_data() -> dict:
+    """Return dashboard data using live ICS calendars and Open-Meteo weather."""
+    screen_name = os.getenv("SCREEN_NAME") or os.getenv("FAMILY_NAME", "Schrems Household")
+    weather_location = os.getenv("WEATHER_LOCATION", "Chicago, IL")
+    timezone = os.getenv("TIMEZONE", "Europe/London")
+    time_format = os.getenv("TIME_FORMAT", "12h")
+    temp_unit = _get_temp_unit()
 
     calendar_data = get_calendar_events(timezone_name=timezone, time_format=time_format)
+    weather_data = get_weather(
+        location=weather_location,
+        timezone_name=timezone,
+        time_format=time_format,
+    )
 
     return {
         "config": {
-            "family_name": family_name,
+            "screen_name": screen_name,
             "weather_location": weather_location,
             "timezone": timezone,
             "time_format": time_format,
+            "temp_unit": temp_unit,
         },
         "today_events": calendar_data["today_events"],
         "events_by_offset": calendar_data["events_by_offset"],
         "week_events": calendar_data["week_events"],
-        "weather": {
-            "location": weather_location,
-            "temp_f": 34,
-            "condition": "Light Snow",
-            "high_f": 38,
-            "low_f": 26,
-            "rain_chance": 20,
-            "forecast": [
-                {"day": "Sat", "high_f": 36, "low_f": 24, "condition": "Cloudy"},
-                {"day": "Sun", "high_f": 41, "low_f": 28, "condition": "Sunny"},
-                {"day": "Mon", "high_f": 39, "low_f": 27, "condition": "Partly Cloudy"},
-            ],
-        },
+        "weather": weather_data,
         "lists": {
             "grocery": [
                 {"id": "g-1", "text": "Milk & Eggs", "done": False},

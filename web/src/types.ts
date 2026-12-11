@@ -1,8 +1,9 @@
 export interface DashboardConfig {
-  family_name: string;
+  screen_name: string;
   weather_location: string;
   timezone: string;
   time_format: "12h" | "24h" | string;
+  temp_unit?: "f" | "c" | "both" | string;
 }
 
 export interface TodayEvent {
@@ -27,17 +28,31 @@ export interface WeekEvent {
 export interface ForecastDay {
   day: string;
   high_f: number;
+  high_c?: number;
   low_f: number;
+  low_c?: number;
+  condition: string;
+}
+
+export interface HourlyForecastItem {
+  time: string;
+  temp_f: number;
+  temp_c?: number;
+  precip_chance: number;
   condition: string;
 }
 
 export interface WeatherData {
   location: string;
   temp_f: number;
+  temp_c?: number;
   condition: string;
   high_f: number;
+  high_c?: number;
   low_f: number;
+  low_c?: number;
   rain_chance: number;
+  hourly?: HourlyForecastItem[];
   forecast: ForecastDay[];
 }
 
