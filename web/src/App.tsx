@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Star } from "lucide-react";
+import { Gift, Star } from "lucide-react";
 import { HeaderBar } from "./components/HeaderBar";
 import { BottomBar } from "./components/BottomBar";
 import { DayCalendarCard } from "./components/DayCalendarCard";
@@ -91,8 +91,18 @@ export function App() {
           {/* Row 2, Col 2: Photo Frame */}
           <PhotoFrameTile />
 
-          {/* Row 3, Col 1: Digital Elf */}
-          <ElfTile elf={data.elf} christmasTheme={christmasTheme} />
+          {/* Row 3, Col 1: Digital Elf Plugin */}
+          {data.elf.enabled === false ? (
+            <PlaceholderTile
+              icon={<Gift className="h-5 w-5 text-rose-400" />}
+              title="Elf on the Shelf"
+              badge="Plugin Off"
+              subtitle="Seasonal Elf Plugin"
+              description="Set ELF_ENABLED=true in .env to enable daily Elf adventures."
+            />
+          ) : (
+            <ElfTile elf={data.elf} christmasTheme={christmasTheme} />
+          )}
 
           {/* Row 3, Col 2: Phase 2 Checklists */}
           <PlaceholderTile

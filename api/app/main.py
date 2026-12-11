@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.calendar_service import get_calendar_events
+from app.plugins.elf import ELF_ASSETS_DIR, get_elf_data, is_elf_enabled
 from app.lists_service import (
     ListType,
     add_item,
@@ -105,12 +106,39 @@ def get_dashboard_data() -> dict:
         "week_events": calendar_data["week_events"],
         "weather": weather_data,
         "lists": get_lists(),
-        "elf": {
-            "name": "Jingle",
-            "status": "Spotted near the kitchen cookie jar!",
-            "days_until_christmas": 14,
-        },
+        "elf": get_elf_data(timezone_name=timezone),
     }
+
+
+def _serve_image_from_dir(directory: Path, filename: str) -> FileResponse:
+    """Safely serve a single image file from a configured directory."""
+    if Path(filename).name != filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
+    target = (directory / filename).resolve()
+    root = directory.resolve()
+    if target.parent != root or not target.is_file():
+        raise HTTPException(status_code=404, detail="Photo not found")
+
+    if target.suffix.lower() not in IMAGE_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Unsupported image format")
+
+    return FileResponse(target)
+
+
+@app.get("/api/elf")
+def get_elf_endpoint(date: str | None = None) -> dict:
+    """Return Elf on the Shelf status and assigned image for today or an optional MM-DD date."""
+    timezone = os.getenv("TIMEZONE", "Europe/London")
+    return get_elf_data(timezone_name=timezone, override_key=date)
+
+
+@app.get("/api/elf/image/{filename}")
+def get_elf_image(filename: str) -> FileResponse:
+    """Serve a single Elf on the Shelf image file."""
+    if not is_elf_enabled():
+        raise HTTPException(status_code=404, detail="Elf plugin is disabled")
+    return _serve_image_from_dir(ELF_ASSETS_DIR, filename)
 
 
 @app.get("/api/photos")
@@ -134,18 +162,7 @@ def list_photos() -> dict:
 @app.get("/api/photos/{filename}")
 def get_photo(filename: str) -> FileResponse:
     """Serve a single image file from the mounted photos directory."""
-    if Path(filename).name != filename:
-        raise HTTPException(status_code=400, detail="Invalid filename")
-
-    target = (PHOTOS_DIR / filename).resolve()
-    photos_root = PHOTOS_DIR.resolve()
-    if target.parent != photos_root or not target.is_file():
-        raise HTTPException(status_code=404, detail="Photo not found")
-
-    if target.suffix.lower() not in IMAGE_EXTENSIONS:
-        raise HTTPException(status_code=400, detail="Unsupported image format")
-
-    return FileResponse(target)
+    return _serve_image_from_dir(PHOTOS_DIR, filename)
 
 
 class ListItemCreate(BaseModel):

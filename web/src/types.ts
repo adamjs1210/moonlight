@@ -63,9 +63,14 @@ export interface ListItem {
 }
 
 export interface ElfData {
+  enabled?: boolean;
   name: string;
   status: string;
   days_until_christmas: number;
+  date_key?: string;
+  image_url?: string | null;
+  joke_question?: string | null;
+  joke_answer?: string | null;
 }
 
 export interface CameraButtonConfig {
