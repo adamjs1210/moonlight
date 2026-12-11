@@ -1,0 +1,24 @@
+services:
+  moonlight-api:
+    build:
+      context: ./api
+    container_name: moonlight-api
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/app/data
+      - ./photos:/app/photos:ro
+    ports:
+      - "8000:8000"
+
+  moonlight-web:
+    build:
+      context: ./web
+    container_name: moonlight-web
+    restart: unless-stopped
+    depends_on:
+      - moonlight-api
+    ports:
+      - "8080:80"

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="girlBg" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ec4899" />
+      <stop offset="100%" stop-color="#9333ea" />
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#girlBg)" />
+  <!-- Back Hair -->
+  <path d="M29 52c0-20 14-34 31-34s31 14 31 34v30c0 7-6 12-13 12H42c-7 0-13-5-13-12V52z" fill="#5b2e14" />
+  <!-- Shoulders / Dress -->
+  <path d="M26 112c2-20 16-30 34-30s32 10 34 30" fill="#fdf2f8" />
+  <path d="M47 82l13 10 13-10" stroke="#f472b6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Neck -->
+  <rect x="52" y="70" width="16" height="16" rx="6" fill="#fcd3a8" />
+  <!-- Ears -->
+  <circle cx="34" cy="54" r="6.5" fill="#f7c08e" />
+  <circle cx="86" cy="54" r="6.5" fill="#f7c08e" />
+  <!-- Head -->
+  <circle cx="60" cy="52" r="25" fill="#fcd3a8" />
+  <!-- Front Hair / Bangs -->
+  <path d="M35 48c1-15 12-24 25-24s24 9 25 24c-6-6-13-9-20-9-4 4-11 6-17 4-5 1-9 3-13 5z" fill="#6b3719" />
+  <!-- Hair Bow -->
+  <circle cx="80" cy="31" r="6" fill="#f43f5e" />
+  <circle cx="71" cy="27" r="5" fill="#fb7185" />
+  <circle cx="84" cy="40" r="5" fill="#fb7185" />
+  <!-- Eyes -->
+  <circle cx="50" cy="53" r="3.2" fill="#0f172a" />
+  <circle cx="70" cy="53" r="3.2" fill="#0f172a" />
+  <circle cx="51" cy="51.8" r="1" fill="#ffffff" />
+  <circle cx="71" cy="51.8" r="1" fill="#ffffff" />
+  <!-- Cheeks -->
+  <circle cx="43" cy="60" r="3.5" fill="#f43f5e" fill-opacity="0.3" />
+  <circle cx="77" cy="60" r="3.5" fill="#f43f5e" fill-opacity="0.3" />
+  <!-- Smile -->
+  <path d="M52 63c3 4 13 4 16 0" stroke="#7c2d12" stroke-width="3" stroke-linecap="round" />
+</svg>
