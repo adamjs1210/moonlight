@@ -35,3 +35,11 @@
     radial-gradient(34px 9px at 78% 0px, rgba(255, 255, 255, 0.76) 40%, transparent 100%),
     radial-gradient(28px 10px at calc(100% - 14px) 1px, rgba(255, 255, 255, 0.92) 45%, rgba(226, 232, 240, 0.55) 75%, transparent 100%);
 }
+
+.fireworks-theme:not(.snowfall-theme) header,
+.fireworks-theme:not(.snowfall-theme) footer,
+.fireworks-theme:not(.snowfall-theme) main section {
+  box-shadow:
+    inset 0 1px 0 rgba(251, 191, 36, 0.28),
+    0 0 18px rgba(251, 191, 36, 0.06);
+}

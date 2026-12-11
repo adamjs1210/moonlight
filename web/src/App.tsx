@@ -10,6 +10,7 @@ import { PhotoFrameTile } from "./components/PhotoFrameTile";
 import { ElfTile } from "./components/ElfTile";
 import { PlaceholderTile } from "./components/PlaceholderTile";
 import { SnowfallOverlay } from "./components/SnowfallOverlay";
+import { FireworksOverlay } from "./components/FireworksOverlay";
 import { WeatherModal } from "./components/WeatherModal";
 import { EventDetailModal } from "./components/EventDetailModal";
 import { DUMMY_DASHBOARD } from "./data/dummyData";
@@ -138,14 +139,16 @@ export function App() {
   };
 
   const snowfallEnabled = Boolean(data.config.snowfall_theme);
+  const fireworksEnabled = Boolean(data.config.fireworks_theme);
 
   return (
     <div
       className={`min-h-screen w-full bg-slate-950 transition-colors duration-500 sm:h-screen sm:w-screen sm:overflow-hidden ${
         snowfallEnabled ? "snowfall-theme" : ""
-      }`}
+      } ${fireworksEnabled ? "fireworks-theme" : ""}`}
     >
       {snowfallEnabled && <SnowfallOverlay />}
+      {fireworksEnabled && <FireworksOverlay />}
       <div className="flex h-full w-full flex-col gap-2 p-2">
         <HeaderBar
           config={data.config}

@@ -5,6 +5,7 @@ export interface DashboardConfig {
   time_format: "12h" | "24h" | string;
   temp_unit?: "f" | "c" | "both" | string;
   snowfall_theme?: boolean;
+  fireworks_theme?: boolean;
 }
 
 export interface TodayEvent {

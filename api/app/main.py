@@ -91,6 +91,12 @@ def get_dashboard_data() -> dict:
         "yes",
         "on",
     }
+    fireworks_theme = os.getenv("FIREWORKS_THEME", "false").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
 
     calendar_data = get_calendar_events(timezone_name=timezone, time_format=time_format)
     weather_data = get_weather(
@@ -107,6 +113,7 @@ def get_dashboard_data() -> dict:
             "time_format": time_format,
             "temp_unit": temp_unit,
             "snowfall_theme": snowfall_theme,
+            "fireworks_theme": fireworks_theme,
         },
         "today_events": calendar_data["today_events"],
         "events_by_offset": calendar_data["events_by_offset"],
