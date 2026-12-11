@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { CalendarDays } from "lucide-react";
+import { useFitFontSize } from "../hooks/useFitFontSize";
 import { TodayEvent } from "../types";
 
 interface WeekCalendarCardProps {
@@ -41,52 +43,72 @@ export function WeekCalendarCard({
     events: eventsByOffset?.[String(offset)] ?? [],
   }));
 
+  const totalEvents = days.reduce((sum, d) => sum + d.events.length, 0);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const fontSize = useFitFontSize(containerRef, contentRef, {
+    minFontSize: 6,
+    maxFontSize: 36,
+    defaultFontSize: 14,
+    deps: [eventsByOffset, timezone],
+  });
+
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-2xl border border-white/10 bg-slate-900/70 p-2.5 backdrop-blur-md">
-      <div className="mb-1.5 flex items-center justify-between">
+    <section className="flex h-full min-h-0 flex-col rounded-2xl border border-white/10 bg-slate-900/70 p-2.5 backdrop-blur-md sm:col-span-3">
+      <div className="mb-1.5 flex shrink-0 items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <CalendarDays className="h-4 w-4 text-emerald-400" />
-          <h2 className="text-sm font-semibold text-white">Next 5 Days</h2>
+          <CalendarDays className="h-4 w-4 text-emerald-400 sm:h-5 sm:w-5" />
+          <h2 className="text-sm font-semibold text-white sm:text-base">Next 5 Days</h2>
         </div>
-        <span className="text-[11px] font-medium text-slate-400">
-          {days.reduce((sum, d) => sum + d.events.length, 0)} events
+        <span className="text-xs font-medium text-slate-400">
+          {totalEvents} events
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 divide-y divide-white/5 overflow-hidden rounded-xl border border-white/5 bg-slate-950/40">
-        {days.map((day) => (
-          <div key={day.offset} className="flex items-start gap-2 px-2 py-1">
-            <div className="w-14 shrink-0 pt-0.5 leading-tight">
-              <div className="text-[11px] font-semibold text-slate-200">{day.day}</div>
-              <div className="text-[10px] text-slate-500">{day.date}</div>
-            </div>
+      <div
+        ref={containerRef}
+        className="min-h-0 flex-1 overflow-hidden rounded-xl border border-white/5 bg-slate-950/40"
+      >
+        <div
+          ref={contentRef}
+          style={{ fontSize: `${fontSize}px` }}
+          className="divide-y divide-white/5"
+        >
+          {days.map((day) => (
+            <div key={day.offset} className="flex items-start gap-[0.55em] px-[0.6em] py-[0.35em]">
+              <div className="w-[4.4em] shrink-0 pt-[0.08em] leading-tight">
+                <div className="text-[0.95em] font-semibold text-slate-200">{day.day}</div>
+                <div className="text-[0.78em] text-slate-500">{day.date}</div>
+              </div>
 
-            <div className="min-w-0 flex-1 space-y-0.5">
-              {day.events.length === 0 ? (
-                <div className="py-0.5 text-xs text-slate-600">No events</div>
-              ) : (
-                day.events.map((evt) => (
-                  <button
-                    key={evt.id}
-                    type="button"
-                    onClick={() => onSelectEvent(evt, `${day.day}, ${day.date}`)}
-                    className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left text-xs leading-snug transition hover:bg-white/5"
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT_MAP[evt.color]}`}
-                    />
-                    <span className="shrink-0 tabular-nums text-[11px] text-slate-400">
-                      {evt.time}
-                    </span>
-                    <span className="min-w-0 truncate font-medium text-slate-100">
-                      {evt.title}
-                    </span>
-                  </button>
-                ))
-              )}
+              <div className="min-w-0 flex-1 space-y-[0.18em]">
+                {day.events.length === 0 ? (
+                  <div className="py-[0.1em] text-[0.85em] text-slate-600">No events</div>
+                ) : (
+                  day.events.map((evt) => (
+                    <button
+                      key={evt.id}
+                      type="button"
+                      onClick={() => onSelectEvent(evt, `${day.day}, ${day.date}`)}
+                      className="flex w-full items-baseline gap-[0.45em] rounded px-[0.25em] py-[0.1em] text-left leading-snug transition hover:bg-white/5"
+                    >
+                      <span
+                        className={`h-[0.42em] w-[0.42em] shrink-0 self-center rounded-full ${DOT_MAP[evt.color]}`}
+                      />
+                      <span className="shrink-0 text-[0.82em] tabular-nums text-slate-400">
+                        {evt.time}
+                      </span>
+                      <span className="min-w-0 break-words font-medium text-slate-100">
+                        {evt.title}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );

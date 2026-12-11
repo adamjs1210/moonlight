@@ -56,14 +56,14 @@ export function PhotoFrameTile() {
   return (
     <section
       onClick={handleTap}
-      className="relative h-full min-h-24 w-full select-none overflow-hidden rounded-2xl border border-white/10 bg-slate-950"
+      className="relative h-full min-h-40 w-full select-none overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-md sm:col-span-4"
     >
       {currentPhoto ? (
         <img
           src={currentPhoto}
           alt=""
           draggable={false}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
         />
       ) : null}
     </section>

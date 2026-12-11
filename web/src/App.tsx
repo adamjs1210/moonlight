@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
-import { Gift, Star } from "lucide-react";
+import { Gift, Home, Star } from "lucide-react";
 import { HeaderBar } from "./components/HeaderBar";
 import { BottomBar } from "./components/BottomBar";
 import { DayCalendarCard } from "./components/DayCalendarCard";
 import { WeekCalendarCard } from "./components/WeekCalendarCard";
-import { ListsTile } from "./components/ListsTile";
+import { ListsModal, ListType } from "./components/ListsModal";
+import { SingleListCard } from "./components/SingleListCard";
 import { PhotoFrameTile } from "./components/PhotoFrameTile";
 import { ElfTile } from "./components/ElfTile";
 import { PlaceholderTile } from "./components/PlaceholderTile";
+import { SnowfallOverlay } from "./components/SnowfallOverlay";
 import { WeatherModal } from "./components/WeatherModal";
 import { EventDetailModal } from "./components/EventDetailModal";
 import { DUMMY_DASHBOARD } from "./data/dummyData";
-import { DashboardData, TodayEvent, WeatherData } from "./types";
+import { DashboardData, ListItem, TodayEvent, WeatherData } from "./types";
 
 const WEATHER_REFRESH_MS = 15 * 60 * 1000;
 
@@ -19,6 +21,9 @@ export function App() {
   const [data, setData] = useState<DashboardData>(DUMMY_DASHBOARD);
   const [christmasTheme] = useState(true);
   const [weatherModalOpen, setWeatherModalOpen] = useState(false);
+  const [activeListModal, setActiveListModal] = useState<ListType | null>(null);
+  const [grocery, setGrocery] = useState<ListItem[]>(DUMMY_DASHBOARD.lists.grocery);
+  const [todo, setTodo] = useState<ListItem[]>(DUMMY_DASHBOARD.lists.todo);
   const [selectedEvent, setSelectedEvent] = useState<{
     event: TodayEvent;
     dateLabel?: string;
@@ -28,7 +33,11 @@ export function App() {
     fetch("/api/dashboard")
       .then((res) => (res.ok ? res.json() : null))
       .then((json: DashboardData | null) => {
-        if (json) setData(json);
+        if (json) {
+          setData(json);
+          setGrocery(json.lists.grocery);
+          setTodo(json.lists.todo);
+        }
       })
       .catch(() => {
         // Fallback to local dummy data when running UI standalone
@@ -50,14 +59,93 @@ export function App() {
     return () => clearInterval(weatherTimer);
   }, []);
 
+  const getListState = (tab: ListType) =>
+    tab === "grocery" ? ([grocery, setGrocery] as const) : ([todo, setTodo] as const);
+
+  const toggleListItem = async (tab: ListType, id: string) => {
+    const [items, setItems] = getListState(tab);
+    const target = items.find((i) => i.id === id);
+    if (!target) return;
+    const nextDone = !target.done;
+
+    setItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, done: nextDone } : item))
+    );
+
+    try {
+      const res = await fetch(`/api/lists/items/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ done: nextDone }),
+      });
+      if (!res.ok) throw new Error("Failed to update item");
+    } catch {
+      setItems((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, done: target.done } : item))
+      );
+    }
+  };
+
+  const addListItem = async (tab: ListType, text: string) => {
+    const [, setItems] = getListState(tab);
+    try {
+      const res = await fetch(`/api/lists/${tab}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (res.ok) {
+        const created: ListItem = await res.json();
+        setItems((prev) => [...prev, created]);
+      }
+    } catch {
+      // Fallback for standalone UI without API
+      setItems((prev) => [
+        ...prev,
+        { id: `${tab}-${Date.now()}`, text, done: false },
+      ]);
+    }
+  };
+
+  const deleteListItem = async (tab: ListType, id: string) => {
+    const [items, setItems] = getListState(tab);
+    const previous = items;
+    setItems((prev) => prev.filter((item) => item.id !== id));
+
+    try {
+      const res = await fetch(`/api/lists/items/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to delete item");
+    } catch {
+      setItems(previous);
+    }
+  };
+
+  const clearCompletedListItems = async (tab: ListType) => {
+    const [items, setItems] = getListState(tab);
+    const previous = items;
+    setItems((prev) => prev.filter((item) => !item.done));
+
+    try {
+      const res = await fetch(`/api/lists/${tab}/completed`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to clear completed");
+    } catch {
+      setItems(previous);
+    }
+  };
+
+  const snowfallEnabled = Boolean(data.config.snowfall_theme);
+
   return (
     <div
-      className={`min-h-screen w-full transition-colors duration-500 sm:h-screen sm:w-screen sm:overflow-hidden ${
-        christmasTheme
-          ? "bg-gradient-to-br from-slate-950 via-rose-950/20 to-emerald-950/30"
-          : "bg-slate-950"
+      className={`min-h-screen w-full bg-slate-950 transition-colors duration-500 sm:h-screen sm:w-screen sm:overflow-hidden ${
+        snowfallEnabled ? "snowfall-theme" : ""
       }`}
     >
+      {snowfallEnabled && <SnowfallOverlay />}
       <div className="flex h-full w-full flex-col gap-2 p-2">
         <HeaderBar
           config={data.config}
@@ -65,9 +153,9 @@ export function App() {
           onOpenWeather={() => setWeatherModalOpen(true)}
         />
 
-        {/* 2 columns x 3 rows for vertical 16:9 (9:16) monitor, stacked on narrow phones */}
-        <main className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2 sm:grid-rows-3">
-          {/* Row 1, Col 1 (Top Left): Today Calendar */}
+        {/* 6-column x 3-row grid for vertical monitor, stacked on narrow phones */}
+        <main className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-6 sm:grid-rows-3">
+          {/* Row 1, Left 50%: Today Calendar */}
           <DayCalendarCard
             todayEvents={data.today_events}
             eventsByOffset={data.events_by_offset}
@@ -75,23 +163,37 @@ export function App() {
             onSelectEvent={(event, dateLabel) => setSelectedEvent({ event, dateLabel })}
           />
 
-          {/* Row 1, Col 2 (Top Right): Next 5 Days Calendar */}
+          {/* Row 1, Right 50%: Next 5 Days Calendar */}
           <WeekCalendarCard
             eventsByOffset={data.events_by_offset}
             timezone={data.config.timezone}
             onSelectEvent={(event, dateLabel) => setSelectedEvent({ event, dateLabel })}
           />
 
-          {/* Row 2, Col 1: Grocery & To-Do Lists */}
-          <ListsTile
-            initialGrocery={data.lists.grocery}
-            initialTodo={data.lists.todo}
-          />
-
-          {/* Row 2, Col 2: Photo Frame */}
+          {/* Row 2, Left 2/3: Photo Frame */}
           <PhotoFrameTile />
 
-          {/* Row 3, Col 1: Digital Elf Plugin */}
+          {/* Row 2, Right 1/3: Stacked Grocery & To-Do Rectangles */}
+          <div className="flex min-h-0 flex-col gap-2 sm:col-span-2">
+            <SingleListCard
+              type="grocery"
+              items={grocery}
+              onToggleItem={toggleListItem}
+              onAddItem={addListItem}
+              onDeleteItem={deleteListItem}
+              onExpand={(tab) => setActiveListModal(tab)}
+            />
+            <SingleListCard
+              type="todo"
+              items={todo}
+              onToggleItem={toggleListItem}
+              onAddItem={addListItem}
+              onDeleteItem={deleteListItem}
+              onExpand={(tab) => setActiveListModal(tab)}
+            />
+          </div>
+
+          {/* Row 3, Left 2/3: Digital Elf Plugin */}
           {data.elf.enabled === false ? (
             <PlaceholderTile
               icon={<Gift className="h-5 w-5 text-rose-400" />}
@@ -99,25 +201,49 @@ export function App() {
               badge="Plugin Off"
               subtitle="Seasonal Elf Plugin"
               description="Set ELF_ENABLED=true in .env to enable daily Elf adventures."
+              className="sm:col-span-4"
             />
           ) : (
             <ElfTile elf={data.elf} christmasTheme={christmasTheme} />
           )}
 
-          {/* Row 3, Col 2: Phase 2 Checklists */}
-          <PlaceholderTile
-            icon={<Star className="h-5 w-5 text-amber-400" />}
-            title="Family Checklists"
-            badge="Phase 2"
-            subtitle="Daily Chores & Star Rewards"
-            description="Reserved tile for kids' daily routines and rewards."
-          />
+          {/* Row 3, Right 1/3: Reserved space for Rewards & Home Assistant */}
+          <div className="flex min-h-0 flex-col gap-2 sm:col-span-2">
+            <PlaceholderTile
+              icon={<Star className="h-4 w-4 text-amber-400" />}
+              title="Rewards"
+              badge="Phase 2"
+              subtitle="Daily Chores & Stars"
+              description="Reserved for kids' routines and star rewards."
+              className="flex-1"
+            />
+            <PlaceholderTile
+              icon={<Home className="h-4 w-4 text-sky-400" />}
+              title="Home Assistant"
+              badge="Plugin"
+              subtitle="Smart Home Controls"
+              description="Reserved for lights, scenes, and sensors."
+              className="flex-1"
+            />
+          </div>
         </main>
 
         <BottomBar
           cameras={data.cameras ?? DUMMY_DASHBOARD.cameras ?? []}
         />
       </div>
+
+      <ListsModal
+        activeList={activeListModal}
+        grocery={grocery}
+        todo={todo}
+        onChangeTab={(tab) => setActiveListModal(tab)}
+        onToggleItem={toggleListItem}
+        onAddItem={addListItem}
+        onDeleteItem={deleteListItem}
+        onClearCompleted={clearCompletedListItems}
+        onClose={() => setActiveListModal(null)}
+      />
 
       <WeatherModal
         weather={data.weather}

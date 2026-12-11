@@ -85,6 +85,12 @@ def get_dashboard_data() -> dict:
     timezone = os.getenv("TIMEZONE", "Europe/London")
     time_format = os.getenv("TIME_FORMAT", "12h")
     temp_unit = _get_temp_unit()
+    snowfall_theme = os.getenv("SNOWFALL_THEME", "false").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
 
     calendar_data = get_calendar_events(timezone_name=timezone, time_format=time_format)
     weather_data = get_weather(
@@ -100,6 +106,7 @@ def get_dashboard_data() -> dict:
             "timezone": timezone,
             "time_format": time_format,
             "temp_unit": temp_unit,
+            "snowfall_theme": snowfall_theme,
         },
         "today_events": calendar_data["today_events"],
         "events_by_offset": calendar_data["events_by_offset"],

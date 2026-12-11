@@ -7,7 +7,7 @@ interface ElfTileProps {
   christmasTheme: boolean;
 }
 
-export function ElfTile({ elf, christmasTheme }: ElfTileProps) {
+export function ElfTile({ elf }: ElfTileProps) {
   const [expanded, setExpanded] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
 
@@ -49,12 +49,8 @@ export function ElfTile({ elf, christmasTheme }: ElfTileProps) {
     <>
       <section
         onClick={openModal}
-        className={`relative h-full min-h-40 w-full select-none overflow-hidden rounded-2xl border transition ${
-          elf.image_url ? "cursor-pointer hover:border-rose-300/50" : ""
-        } ${
-          christmasTheme
-            ? "border-rose-400/30 bg-gradient-to-br from-rose-950/70 via-slate-900/80 to-emerald-950/70"
-            : "border-white/10 bg-slate-900/70"
+        className={`relative h-full min-h-40 w-full select-none overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-md transition sm:col-span-4 ${
+          elf.image_url ? "cursor-pointer hover:border-white/25" : ""
         }`}
       >
         {elf.image_url ? (
@@ -62,7 +58,7 @@ export function ElfTile({ elf, christmasTheme }: ElfTileProps) {
             src={elf.image_url}
             alt={countdownText}
             draggable={false}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
           />
         ) : null}
 

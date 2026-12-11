@@ -6,6 +6,7 @@ interface PlaceholderTileProps {
   badge: string;
   subtitle: string;
   description: string;
+  className?: string;
 }
 
 export function PlaceholderTile({
@@ -14,9 +15,12 @@ export function PlaceholderTile({
   badge,
   subtitle,
   description,
+  className = "",
 }: PlaceholderTileProps) {
   return (
-    <section className="flex h-full min-h-0 flex-col justify-between rounded-2xl border border-dashed border-white/15 bg-slate-900/40 p-2.5 backdrop-blur-md">
+    <section
+      className={`flex h-full min-h-0 flex-col justify-between rounded-2xl border border-dashed border-white/15 bg-slate-900/40 p-2.5 backdrop-blur-md ${className}`}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           {icon}
