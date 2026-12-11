@@ -1,11 +1,26 @@
+from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 from urllib.parse import quote
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 from app.calendar_service import get_calendar_events
+from app.lists_service import (
+    ListType,
+    add_item,
+    clear_completed,
+    delete_item,
+    get_lists,
+    init_db,
+    update_item,
+)
+from app.notify_service import (
+    cancel_pending_notification,
+    schedule_list_notification,
+)
 from app.weather_service import get_weather
 
 PHOTOS_DIR = Path(os.getenv("PHOTOS_DIR", "/app/photos"))
@@ -20,7 +35,14 @@ def _get_photo_advance_seconds() -> int:
     except ValueError:
         return DEFAULT_PHOTO_ADVANCE_SECONDS
 
-app = FastAPI(title="Moonlight API", version="0.1.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+    cancel_pending_notification()
+
+
+app = FastAPI(title="Moonlight API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -82,19 +104,7 @@ def get_dashboard_data() -> dict:
         "events_by_offset": calendar_data["events_by_offset"],
         "week_events": calendar_data["week_events"],
         "weather": weather_data,
-        "lists": {
-            "grocery": [
-                {"id": "g-1", "text": "Milk & Eggs", "done": False},
-                {"id": "g-2", "text": "Hot Cocoa Mix", "done": True},
-                {"id": "g-3", "text": "Apples & Bananas", "done": False},
-                {"id": "g-4", "text": "Sourdough Bread", "done": False},
-            ],
-            "todo": [
-                {"id": "t-1", "text": "Hang porch lights", "done": True},
-                {"id": "t-2", "text": "Wrap teacher gifts", "done": False},
-                {"id": "t-3", "text": "Refill bird feeder", "done": False},
-            ],
-        },
+        "lists": get_lists(),
         "elf": {
             "name": "Jingle",
             "status": "Spotted near the kitchen cookie jar!",
@@ -136,3 +146,61 @@ def get_photo(filename: str) -> FileResponse:
         raise HTTPException(status_code=400, detail="Unsupported image format")
 
     return FileResponse(target)
+
+
+class ListItemCreate(BaseModel):
+    text: str
+
+
+class ListItemUpdate(BaseModel):
+    done: bool | None = None
+    text: str | None = None
+
+
+@app.get("/api/lists")
+def read_lists() -> dict[str, list[dict]]:
+    """Return all grocery and to-do items."""
+    return get_lists()
+
+
+@app.post("/api/lists/{list_type}", status_code=201)
+def create_list_item(list_type: ListType, payload: ListItemCreate) -> dict:
+    """Create a new item in the grocery or to-do list."""
+    text = payload.text.strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Item text cannot be empty")
+    created = add_item(list_type, text)
+    schedule_list_notification()
+    return created
+
+
+@app.patch("/api/lists/items/{item_id}")
+def patch_list_item(item_id: str, payload: ListItemUpdate) -> dict:
+    """Update an item's completion status or text."""
+    text = payload.text.strip() if payload.text is not None else None
+    if payload.text is not None and not text:
+        raise HTTPException(status_code=400, detail="Item text cannot be empty")
+
+    updated = update_item(item_id, done=payload.done, text=text)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="List item not found")
+    schedule_list_notification()
+    return updated
+
+
+@app.delete("/api/lists/items/{item_id}")
+def remove_list_item(item_id: str) -> dict[str, bool]:
+    """Delete a single list item."""
+    if not delete_item(item_id):
+        raise HTTPException(status_code=404, detail="List item not found")
+    schedule_list_notification()
+    return {"deleted": True}
+
+
+@app.delete("/api/lists/{list_type}/completed")
+def remove_completed_items(list_type: ListType) -> dict[str, int]:
+    """Clear all completed items from the specified list."""
+    deleted_count = clear_completed(list_type)
+    if deleted_count > 0:
+        schedule_list_notification()
+    return {"deleted_count": deleted_count}
