@@ -55,7 +55,7 @@ export function WeekCalendarCard({
   });
 
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-2xl border border-white/10 bg-slate-900/70 p-2.5 backdrop-blur-md sm:col-span-3">
+    <section className="flex flex-col rounded-2xl border border-white/10 bg-slate-900/70 p-2.5 backdrop-blur-md sm:col-span-3 sm:h-full sm:min-h-0">
       <div className="mb-1.5 flex shrink-0 items-center justify-between">
         <div className="flex items-center gap-1.5">
           <CalendarDays className="h-4 w-4 text-emerald-400 sm:h-5 sm:w-5" />
@@ -68,7 +68,7 @@ export function WeekCalendarCard({
 
       <div
         ref={containerRef}
-        className="min-h-0 flex-1 overflow-hidden rounded-xl border border-white/5 bg-slate-950/40"
+        className="rounded-xl border border-white/5 bg-slate-950/40 sm:min-h-0 sm:flex-1 sm:overflow-hidden"
       >
         <div
           ref={contentRef}

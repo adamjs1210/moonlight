@@ -64,6 +64,16 @@ export interface ListItem {
   done: boolean;
 }
 
+export interface ElfHistoryItem {
+  date_key: string;
+  label: string;
+  status: string;
+  days_until_christmas: number;
+  image_url: string;
+  joke_question?: string | null;
+  joke_answer?: string | null;
+}
+
 export interface ElfData {
   enabled?: boolean;
   name: string;
@@ -73,6 +83,7 @@ export interface ElfData {
   image_url?: string | null;
   joke_question?: string | null;
   joke_answer?: string | null;
+  history?: ElfHistoryItem[];
 }
 
 export interface CameraButtonConfig {

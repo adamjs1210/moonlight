@@ -9,7 +9,7 @@ services:
         required: false
     volumes:
       - ./data:/app/data
-      - ./photos:/app/photos:ro
+      - ./photos:/app/photos
     ports:
       - "8000:8000"
 

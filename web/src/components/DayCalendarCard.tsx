@@ -54,7 +54,7 @@ export function DayCalendarCard({
   });
 
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-2xl border border-white/10 bg-slate-900/70 p-2.5 backdrop-blur-md sm:col-span-3">
+    <section className="flex flex-col rounded-2xl border border-white/10 bg-slate-900/70 p-2.5 backdrop-blur-md sm:col-span-3 sm:h-full sm:min-h-0">
       <div className="mb-1.5 flex shrink-0 items-center justify-between">
         <div className="flex items-center gap-1.5">
           <Calendar className="h-4 w-4 text-sky-400 sm:h-5 sm:w-5" />
@@ -66,7 +66,7 @@ export function DayCalendarCard({
       </div>
 
       {/* All Events for Today, dynamically scaled to fill the grid square */}
-      <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden">
+      <div ref={containerRef} className="sm:min-h-0 sm:flex-1 sm:overflow-hidden">
         {events.length === 0 ? (
           <div className="flex h-full min-h-16 items-center justify-center rounded-xl border border-dashed border-white/10 bg-slate-950/30 text-sm text-slate-500 sm:text-lg">
             No events scheduled

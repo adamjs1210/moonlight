@@ -1,14 +1,17 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 from urllib.parse import quote
-from fastapi import FastAPI, HTTPException
+import uuid
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from app.calendar_service import get_calendar_events
-from app.plugins.elf import ELF_ASSETS_DIR, get_elf_data, is_elf_enabled
+from app.plugins.elf import ELF_ASSETS_DIR, get_elf_data, is_elf_enabled, is_elf_image_unlocked
 from app.lists_service import (
     ListType,
     add_item,
@@ -26,7 +29,15 @@ from app.weather_service import get_weather
 
 PHOTOS_DIR = Path(os.getenv("PHOTOS_DIR", "/app/photos"))
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
-DEFAULT_PHOTO_ADVANCE_SECONDS = 900
+CONTENT_TYPE_TO_EXT = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+}
+DEFAULT_PHOTO_ADVANCE_SECONDS = 120
+DEFAULT_PHOTO_MAX_COUNT = 20
 
 
 def _get_photo_advance_seconds() -> int:
@@ -35,6 +46,14 @@ def _get_photo_advance_seconds() -> int:
         return max(0, int(raw))
     except ValueError:
         return DEFAULT_PHOTO_ADVANCE_SECONDS
+
+
+def _get_photo_max_count() -> int:
+    raw = os.getenv("PHOTO_MAX_COUNT", str(DEFAULT_PHOTO_MAX_COUNT)).strip()
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return DEFAULT_PHOTO_MAX_COUNT
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -150,27 +169,83 @@ def get_elf_endpoint(date: str | None = None) -> dict:
 @app.get("/api/elf/image/{filename}")
 def get_elf_image(filename: str) -> FileResponse:
     """Serve a single Elf on the Shelf image file."""
-    if not is_elf_enabled():
-        raise HTTPException(status_code=404, detail="Elf plugin is disabled")
+    timezone = os.getenv("TIMEZONE", "Europe/London")
+    if not is_elf_enabled() or not is_elf_image_unlocked(filename, timezone_name=timezone):
+        raise HTTPException(status_code=404, detail="Elf image not available")
     return _serve_image_from_dir(ELF_ASSETS_DIR, filename)
 
 
 @app.get("/api/photos")
 def list_photos() -> dict:
-    """Return sorted image URLs and auto-advance interval from env."""
+    """Return the most recently uploaded image URLs and auto-advance interval."""
     interval_seconds = _get_photo_advance_seconds()
+    max_count = _get_photo_max_count()
     if not PHOTOS_DIR.is_dir():
         return {"photos": [], "interval_seconds": interval_seconds}
 
     files = sorted(
-        p.name
-        for p in PHOTOS_DIR.iterdir()
-        if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
-    )
+        (
+            p
+            for p in PHOTOS_DIR.iterdir()
+            if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
+        ),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )[:max_count]
     return {
-        "photos": [f"/api/photos/{quote(name)}" for name in files],
+        "photos": [f"/api/photos/{quote(p.name)}" for p in files],
         "interval_seconds": interval_seconds,
     }
+
+
+def _resolve_upload_extension(filename: str | None, content_type: str | None) -> str | None:
+    suffix = Path(filename or "").suffix.lower()
+    if suffix in IMAGE_EXTENSIONS:
+        return suffix
+    if content_type:
+        return CONTENT_TYPE_TO_EXT.get(content_type.split(";")[0].strip().lower())
+    return None
+
+
+@app.post("/api/photos", status_code=201)
+async def upload_photos(request: Request) -> dict:
+    """Save one or more uploaded images into the mounted photos directory."""
+    PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
+    saved: list[str] = []
+
+    content_type = request.headers.get("content-type", "")
+    if content_type.startswith("multipart/form-data"):
+        form = await request.form()
+        for _key, value in form.multi_items():
+            if not isinstance(value, StarletteUploadFile):
+                continue
+            ext = _resolve_upload_extension(value.filename, value.content_type)
+            if not ext:
+                continue
+            data = await value.read()
+            if not data:
+                continue
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+            target_name = f"{stamp}_{uuid.uuid4().hex[:6]}{ext}"
+            (PHOTOS_DIR / target_name).write_bytes(data)
+            saved.append(f"/api/photos/{quote(target_name)}")
+    else:
+        ext = _resolve_upload_extension(None, content_type)
+        if ext:
+            data = await request.body()
+            if data:
+                stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+                target_name = f"{stamp}_{uuid.uuid4().hex[:6]}{ext}"
+                (PHOTOS_DIR / target_name).write_bytes(data)
+                saved.append(f"/api/photos/{quote(target_name)}")
+
+    if not saved:
+        raise HTTPException(
+            status_code=400,
+            detail="No valid image files found (supported: jpg, jpeg, png, webp, gif)",
+        )
+
+    return {"uploaded": saved, "count": len(saved)}
 
 
 @app.get("/api/photos/{filename}")

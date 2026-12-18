@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Gift, Home, Star } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Gift, Home, Star, X } from "lucide-react";
 import { HeaderBar } from "./components/HeaderBar";
 import { BottomBar } from "./components/BottomBar";
 import { DayCalendarCard } from "./components/DayCalendarCard";
@@ -10,6 +10,7 @@ import { PhotoFrameTile } from "./components/PhotoFrameTile";
 import { ElfTile } from "./components/ElfTile";
 import { PlaceholderTile } from "./components/PlaceholderTile";
 import { SnowfallOverlay } from "./components/SnowfallOverlay";
+import { WinterPopupsOverlay } from "./components/WinterPopupsOverlay";
 import { FireworksOverlay } from "./components/FireworksOverlay";
 import { WeatherModal } from "./components/WeatherModal";
 import { EventDetailModal } from "./components/EventDetailModal";
@@ -18,10 +19,16 @@ import { DashboardData, ListItem, TodayEvent, WeatherData } from "./types";
 
 const WEATHER_REFRESH_MS = 15 * 60 * 1000;
 
+// Temporary override: set to false to restore the Rewards & Home Assistant panels.
+const TEMP_HIDE_REWARDS_AND_HA = true;
+const TEMP_PANEL_IMAGE_SRC = "/IMG_1598.JPEG";
+
 export function App() {
+  const mainRef = useRef<HTMLElement>(null);
   const [data, setData] = useState<DashboardData>(DUMMY_DASHBOARD);
   const [christmasTheme] = useState(true);
   const [weatherModalOpen, setWeatherModalOpen] = useState(false);
+  const [tempPanelModalOpen, setTempPanelModalOpen] = useState(false);
   const [activeListModal, setActiveListModal] = useState<ListType | null>(null);
   const [grocery, setGrocery] = useState<ListItem[]>(DUMMY_DASHBOARD.lists.grocery);
   const [todo, setTodo] = useState<ListItem[]>(DUMMY_DASHBOARD.lists.todo);
@@ -149,7 +156,7 @@ export function App() {
     >
       {snowfallEnabled && <SnowfallOverlay />}
       {fireworksEnabled && <FireworksOverlay />}
-      <div className="flex h-full w-full flex-col gap-2 p-2">
+      <div className="flex min-h-screen w-full flex-col gap-2 p-2 sm:h-full sm:min-h-0">
         <HeaderBar
           config={data.config}
           weather={data.weather}
@@ -157,7 +164,11 @@ export function App() {
         />
 
         {/* 6-column x 3-row grid for vertical monitor, stacked on narrow phones */}
-        <main className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-6 sm:grid-rows-3">
+        <main
+          ref={mainRef}
+          className="relative grid grid-cols-1 gap-2 sm:min-h-0 sm:flex-1 sm:grid-cols-6 sm:grid-rows-3"
+        >
+          {snowfallEnabled && <WinterPopupsOverlay containerRef={mainRef} />}
           {/* Row 1, Left 50%: Today Calendar */}
           <DayCalendarCard
             todayEvents={data.today_events}
@@ -210,25 +221,39 @@ export function App() {
             <ElfTile elf={data.elf} christmasTheme={christmasTheme} />
           )}
 
-          {/* Row 3, Right 1/3: Reserved space for Rewards & Home Assistant */}
-          <div className="flex min-h-0 flex-col gap-2 sm:col-span-2">
-            <PlaceholderTile
-              icon={<Star className="h-4 w-4 text-amber-400" />}
-              title="Rewards"
-              badge="Phase 2"
-              subtitle="Daily Chores & Stars"
-              description="Reserved for kids' routines and star rewards."
-              className="flex-1"
-            />
-            <PlaceholderTile
-              icon={<Home className="h-4 w-4 text-sky-400" />}
-              title="Home Assistant"
-              badge="Plugin"
-              subtitle="Smart Home Controls"
-              description="Reserved for lights, scenes, and sensors."
-              className="flex-1"
-            />
-          </div>
+          {/* Row 3, Right 1/3: Temporary static image override (replaces Rewards & Home Assistant) */}
+          {TEMP_HIDE_REWARDS_AND_HA ? (
+            <section
+              onClick={() => setTempPanelModalOpen(true)}
+              className="relative flex h-full min-h-40 w-full cursor-pointer select-none overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-md transition hover:border-white/25 sm:col-span-2"
+            >
+              <img
+                src={TEMP_PANEL_IMAGE_SRC}
+                alt="Itinerary"
+                draggable={false}
+                className="h-full w-full object-contain"
+              />
+            </section>
+          ) : (
+            <div className="flex min-h-0 flex-col gap-2 sm:col-span-2">
+              <PlaceholderTile
+                icon={<Star className="h-4 w-4 text-amber-400" />}
+                title="Rewards"
+                badge="Phase 2"
+                subtitle="Daily Chores & Stars"
+                description="Reserved for kids' routines and star rewards."
+                className="flex-1"
+              />
+              <PlaceholderTile
+                icon={<Home className="h-4 w-4 text-sky-400" />}
+                title="Home Assistant"
+                badge="Plugin"
+                subtitle="Smart Home Controls"
+                description="Reserved for lights, scenes, and sensors."
+                className="flex-1"
+              />
+            </div>
+          )}
         </main>
 
         <BottomBar
@@ -260,6 +285,35 @@ export function App() {
         dateLabel={selectedEvent?.dateLabel}
         onClose={() => setSelectedEvent(null)}
       />
+
+      {TEMP_HIDE_REWARDS_AND_HA && tempPanelModalOpen ? (
+        <div
+          onClick={() => setTempPanelModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setTempPanelModalOpen(false)}
+              aria-label="Close itinerary image"
+              className="absolute right-3 top-3 z-10 rounded-full bg-slate-950/75 p-1.5 text-white transition hover:bg-slate-950"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div className="bg-slate-950">
+              <img
+                src={TEMP_PANEL_IMAGE_SRC}
+                alt="Itinerary"
+                draggable={false}
+                className="max-h-[85vh] w-full object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
