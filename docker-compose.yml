@@ -10,6 +10,7 @@ services:
     volumes:
       - ./data:/app/data
       - ./photos:/app/photos
+      - ./photo-overlay:/app/photo-overlay:ro
     ports:
       - "8000:8000"
 

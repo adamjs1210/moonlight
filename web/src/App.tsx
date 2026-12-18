@@ -21,7 +21,7 @@ const WEATHER_REFRESH_MS = 15 * 60 * 1000;
 
 // Temporary override: set to false to restore the Rewards & Home Assistant panels.
 const TEMP_HIDE_REWARDS_AND_HA = true;
-const TEMP_PANEL_IMAGE_SRC = "/IMG_1598.JPEG";
+const DEFAULT_PHOTO_OVERLAY_SRC = "/temp-panel.svg";
 
 export function App() {
   const mainRef = useRef<HTMLElement>(null);
@@ -29,6 +29,7 @@ export function App() {
   const [christmasTheme] = useState(true);
   const [weatherModalOpen, setWeatherModalOpen] = useState(false);
   const [tempPanelModalOpen, setTempPanelModalOpen] = useState(false);
+  const [photoOverlaySrc, setPhotoOverlaySrc] = useState(DEFAULT_PHOTO_OVERLAY_SRC);
   const [activeListModal, setActiveListModal] = useState<ListType | null>(null);
   const [grocery, setGrocery] = useState<ListItem[]>(DUMMY_DASHBOARD.lists.grocery);
   const [todo, setTodo] = useState<ListItem[]>(DUMMY_DASHBOARD.lists.todo);
@@ -36,6 +37,20 @@ export function App() {
     event: TodayEvent;
     dateLabel?: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!TEMP_HIDE_REWARDS_AND_HA) return;
+    fetch("/api/photo-overlay")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { image_url?: string } | null) => {
+        if (json?.image_url) {
+          setPhotoOverlaySrc(json.image_url);
+        }
+      })
+      .catch(() => {
+        // Keep fallback placeholder when API is unavailable
+      });
+  }, []);
 
   useEffect(() => {
     fetch("/api/dashboard")
@@ -228,8 +243,8 @@ export function App() {
               className="relative flex h-full min-h-40 w-full cursor-pointer select-none overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-md transition hover:border-white/25 sm:col-span-2"
             >
               <img
-                src={TEMP_PANEL_IMAGE_SRC}
-                alt="Itinerary"
+                src={photoOverlaySrc}
+                alt="Photo overlay"
                 draggable={false}
                 className="h-full w-full object-contain"
               />
@@ -305,8 +320,8 @@ export function App() {
             </button>
             <div className="bg-slate-950">
               <img
-                src={TEMP_PANEL_IMAGE_SRC}
-                alt="Itinerary"
+                src={photoOverlaySrc}
+                alt="Photo overlay"
                 draggable={false}
                 className="max-h-[85vh] w-full object-contain"
               />

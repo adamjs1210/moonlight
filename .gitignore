@@ -5,7 +5,7 @@
 # Runtime data & media (kept local, never pushed to GitHub)
 data/
 photos/
-web/public/IMG_1598.JPEG
+photo-overlay/
 *.db
 *.sqlite
 *.sqlite3

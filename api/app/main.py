@@ -28,6 +28,7 @@ from app.notify_service import (
 from app.weather_service import get_weather
 
 PHOTOS_DIR = Path(os.getenv("PHOTOS_DIR", "/app/photos"))
+PHOTO_OVERLAY_DIR = Path(os.getenv("PHOTO_OVERLAY_DIR", "/app/photo-overlay"))
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 CONTENT_TYPE_TO_EXT = {
     "image/jpeg": ".jpg",
@@ -252,6 +253,32 @@ async def upload_photos(request: Request) -> dict:
 def get_photo(filename: str) -> FileResponse:
     """Serve a single image file from the mounted photos directory."""
     return _serve_image_from_dir(PHOTOS_DIR, filename)
+
+
+@app.get("/api/photo-overlay")
+def get_photo_overlay() -> dict:
+    """Return the newest image URL from the mounted photo-overlay directory."""
+    if not PHOTO_OVERLAY_DIR.is_dir():
+        return {"image_url": "/temp-panel.svg"}
+
+    files = sorted(
+        (
+            p
+            for p in PHOTO_OVERLAY_DIR.iterdir()
+            if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
+        ),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    if not files:
+        return {"image_url": "/temp-panel.svg"}
+    return {"image_url": f"/api/photo-overlay/{quote(files[0].name)}"}
+
+
+@app.get("/api/photo-overlay/{filename}")
+def get_photo_overlay_image(filename: str) -> FileResponse:
+    """Serve a single image file from the mounted photo-overlay directory."""
+    return _serve_image_from_dir(PHOTO_OVERLAY_DIR, filename)
 
 
 class ListItemCreate(BaseModel):
